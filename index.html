@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>コマブレイク</title>
+<meta name="claude:search" content="コマブレイクは、メインブレード・サブブレード・ピンの3つのパーツを組み合わせてオリジナルのコマを作り、3Dのスタジアムで戦わせるスマホ向けバトルゲームです。シュートの傾き・方向・パワーを決めて撃ち、場外・コマ破壊・持久勝ちで2点先取を目指します。ネオンが光る夜のアリーナ風の見た目で、CPU戦とPeerJSによる対人戦に対応しています。ベーゴマ・コマ対戦ゲーム。">
+<meta name="theme-color" content="#06070c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="boot">コマブレイク<small id="bootMsg">よみこみ中…</small></div>
+
+<!-- ===== HUD ===== -->
+<div id="hud" hidden>
+  <div class="pl" id="hp0"><div class="nm"></div><div class="bar spin"><i></i></div><div class="bar brk"><i></i></div><div class="pips"></div></div>
+  <div class="mid"><div id="rnd">ROUND 1</div><div id="tmr">0.0</div></div>
+  <div class="pl r" id="hp1"><div class="nm"></div><div class="bar spin"><i></i></div><div class="bar brk"><i></i></div><div class="pips"></div></div>
+</div>
+<div id="callouts"></div>
+<button id="viewReset" hidden>⟲ 視点リセット</button>
+
+<!-- ===== タイトル ===== -->
+<section class="screen" id="s-title">
+  <div class="logo"><span class="k">コマ</span><span class="b">ブレイク</span><em>KOMA BREAK</em></div>
+  <nav class="menu">
+    <button class="big" data-go="cpu">CPU対戦</button>
+    <button class="big" data-go="online">オンライン対戦</button>
+    <button data-go="garage">ガレージ<small>コマを組み立てる</small></button>
+    <button data-go="shop">ショップ<small>パーツやコマを買う</small></button>
+    <button data-go="mission">初心者ミッション<small id="missSub">クリアするとコインがもらえる</small></button>
+    <button data-go="howto">あそびかた</button>
+  </nav>
+  <div class="mycoma"><span id="titleComa"></span><span class="coinline"><i class="coin"></i><b class="coins">0</b></span></div>
+  <div class="ver">v<span id="ver"></span></div>
+</section>
+
+<!-- ===== ガレージ ===== -->
+<section class="screen" id="s-garage">
+  <header class="bar-top">
+    <button class="back" data-back>‹ 戻る</button>
+    <h2>ガレージ</h2>
+    <div class="slots" id="slots"></div>
+  </header>
+  <div class="panel garage">
+    <div class="gname" id="gName"></div>
+    <div class="stats" id="gStats"></div>
+    <div class="tabs" id="gTabs">
+      <button data-cat="blade" class="on">メインブレード</button>
+      <button data-cat="sub">サブブレード</button>
+      <button data-cat="pin">ピン</button>
+    </div>
+    <div class="ghave" id="gHave"></div>
+    <div class="cards scroll" id="gCards"></div>
+    <div class="gdesc" id="gDesc"></div>
+    <button class="ok" id="gDone">このコマで決定</button>
+  </div>
+</section>
+
+<!-- ===== 最初のコマ選び ===== -->
+<section class="screen" id="s-start">
+  <header class="bar-top"><h2>最初のコマを選ぼう</h2></header>
+  <div class="panel garage">
+    <p class="note">3つの中から1つ選んでね。ほかのパーツはバトルでコインをためてショップで買えるよ。</p>
+    <div class="cards scroll" id="stCards"></div>
+    <button class="ok" id="stOk">このコマにする</button>
+  </div>
+</section>
+
+<!-- ===== ショップ ===== -->
+<section class="screen" id="s-shop">
+  <header class="bar-top">
+    <button class="back" data-back>‹ 戻る</button>
+    <h2>ショップ</h2>
+    <div class="wallet"><i class="coin"></i><b class="coins">0</b></div>
+    <button class="sub-btn" id="shCodeBtn">コード</button>
+    <div id="codeBox" class="codebox" hidden>
+      <form id="codeForm">
+        <label for="codeIn">プレゼントコード</label>
+        <div class="row"><input id="codeIn" maxlength="16" autocomplete="off" inputmode="text"><button class="ok" type="submit">受け取る</button></div>
+        <p id="codeMsg" class="status"></p>
+      </form>
+    </div>
+  </header>
+  <div class="panel garage">
+    <div class="gname" id="shName"></div>
+    <div class="tabs five" id="shTabs">
+      <button data-cat="set" class="on">コマ</button>
+      <button data-cat="single">単品</button>
+      <button data-cat="parts">パーツ</button>
+      <button data-cat="booster">ブースター</button>
+      <button data-cat="trio">セット</button>
+    </div>
+    <div class="unlock" id="shUnlock" hidden></div>
+    <div class="cards scroll" id="shCards"></div>
+    <div class="gdesc" id="shDesc"></div>
+    <button class="ok" id="shBuy">買う</button>
+  </div>
+</section>
+
+<!-- ===== 初心者ミッション ===== -->
+<section class="screen" id="s-mission">
+  <header class="bar-top">
+    <button class="back" data-back>‹ 戻る</button>
+    <h2>初心者ミッション</h2>
+    <div class="wallet"><i class="coin"></i><b class="coins">0</b></div>
+  </header>
+  <div class="panel garage mpanel">
+    <p class="note">CPU対戦で遊ぶと進みます。クリアしたらコインを受け取ってね。</p>
+    <div class="mlist" id="mList"></div>
+  </div>
+</section>
+
+<!-- ===== CPU対戦の準備 ===== -->
+<section class="screen" id="s-cpu">
+  <header class="bar-top"><button class="back" data-back>‹ 戻る</button><h2>CPU対戦</h2></header>
+  <div class="panel center">
+    <p class="lbl">モード</p>
+    <div class="seg two-seg" id="cpuMode">
+      <button data-md="single" class="on">1対1</button><button data-md="team">3対3</button>
+    </div>
+    <p class="lbl">あなたのコマ</p>
+    <div class="mine" id="cpuMine"></div>
+    <div class="team" id="cpuTeam" hidden></div>
+    <button class="sub-btn" data-go="garage">コマを変える</button>
+    <p class="lbl">CPUのつよさ</p>
+    <div class="seg" id="cpuLv">
+      <button data-lv="easy">よわい</button><button data-lv="normal" class="on">ふつう</button><button data-lv="hard">つよい</button>
+    </div>
+    <p class="note" id="cpuRule">2点先取 ・ 持久 1点 ／ 場外 1点 ／ 破壊 1点 ・ 勝つとコインがもらえる</p>
+    <button class="ok" id="cpuStart">バトル開始</button>
+  </div>
+</section>
+
+<!-- ===== オンライン ===== -->
+<section class="screen" id="s-online">
+  <header class="bar-top"><button class="back" data-back>‹ 戻る</button><h2>オンライン対戦</h2></header>
+  <div class="panel center">
+    <p class="lbl">あなたのコマ</p>
+    <div class="mine" id="onMine"></div>
+    <div class="two">
+      <div>
+        <button class="ok" id="onHost">部屋を作る</button>
+        <div class="code" id="onCode"></div>
+        <button class="sub-btn" id="onCopy" hidden>コードをコピー</button>
+      </div>
+      <div>
+        <label for="onJoinCode" class="lbl">部屋コード</label>
+        <input id="onJoinCode" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="ABCDE">
+        <button class="ok" id="onJoin">部屋に入る</button>
+      </div>
+    </div>
+    <p class="status" id="onStatus"></p>
+  </div>
+</section>
+
+<!-- ===== シュート ===== -->
+<section class="screen" id="s-launch">
+  <div class="hint" id="lHint">画面をドラッグして<b>シュート方向</b>を決めよう</div>
+  <div class="panel launch">
+    <div class="tiltrow">
+      <svg id="tiltIcon" viewBox="-30 -36 60 44" aria-hidden="true"><g id="tiltG"><rect x="-22" y="-30" width="44" height="9" rx="3"/><rect x="-12" y="-21" width="24" height="10" rx="2" class="s"/><path d="M-8 -11 L8 -11 L2 4 L-2 4 Z" class="p"/></g><line x1="-28" y1="5" x2="28" y2="5"/></svg>
+      <div class="tiltctl">
+        <label for="lTilt">シュート角度 <b id="lTiltV">0°</b></label>
+        <input type="range" id="lTilt" min="-40" max="40" step="1" value="0">
+        <div class="tiltlbl"><span>← 左に傾ける</span><span>まっすぐ</span><span>右に傾ける →</span></div>
+      </div>
+    </div>
+    <div class="power"><div class="pbar"><i id="lPow"></i><span class="sweet"></span></div></div>
+    <button class="shoot" id="lShoot">パワーをためる</button>
+    <div class="wait" id="lWait" hidden>相手のシュートを待っています…</div>
+  </div>
+</section>
+
+<!-- ===== カウントダウン ===== -->
+<div id="count"></div>
+
+<!-- ===== 結果 ===== -->
+<section class="screen" id="s-result">
+  <div class="result">
+    <div class="fin" id="rFin"></div>
+    <div class="pts" id="rPts"></div>
+    <div class="who" id="rWho"></div>
+    <div class="rcoin" id="rCoin"></div>
+    <div class="note" id="rNextUp"></div>
+    <div class="score" id="rScore"></div>
+    <div class="btns">
+      <button class="ok" id="rNext">次のラウンド</button>
+      <button class="sub-btn" id="rTitle">タイトルへ</button>
+    </div>
+    <div class="wait" id="rWait" hidden>ホストが次へ進むのを待っています…</div>
+  </div>
+</section>
+
+<!-- ===== あそびかた ===== -->
+<section class="screen" id="s-howto">
+  <header class="bar-top"><button class="back" data-back>‹ 戻る</button><h2>あそびかた</h2></header>
+  <div class="panel doc">
+    <h3>コマを組み立てる</h3>
+    <p><b>メインブレード</b>（攻撃・防御の性格）＋ <b>サブブレード</b>（高さと刃の枚数）＋ <b>ピン</b>（動き方）の3つでコマができる。名前は「ブレード名 枚数-高さ ピン記号」。</p>
+    <h3>視点の操作</h3>
+    <p>バトル中やガレージで画面を<b>ドラッグすると視点が回る</b>。2本指ピンチ（PCはホイール）で拡大・縮小、ダブルタップで元に戻る。シュート中のドラッグは方向決めになる。</p>
+    <h3>シュート</h3>
+    <p>画面をドラッグして方向を決め、スライダーで<b>傾き</b>を決める。傾けるほどピンが床をつかんで大きく走り回る。まっすぐ撃つと中央で安定しやすい。最後にパワーゲージを止めて発射。</p>
+    <h3>3対3バトル</h3>
+    <p>CPU対戦で「3対3」を選ぶと、マイコマ1→2→3の順に1体ずつ出して戦う。ラウンドごとに次のコマに交代し、先に4点取ったほうの勝ち。3体の組み合わせはガレージのマイコマ1〜3で決める。</p>
+    <h3>コインとショップ</h3>
+    <p>バトルでラウンドを取ったり試合に勝つとコインがもらえる（CPUが強いほど多い）。ショップでは3パーツそろったコマ、パーツ単品、限定ブレードが出るランダムブースター、限定コマが3つ入ったスペシャル3コマセットが買える。ショップの「コード」からプレゼントコードを入れるとプレゼントがもらえる。手に入れたパーツはガレージで自由に組みかえられる。</p>
+    <h3>初心者ミッションと解放</h3>
+    <p>タイトルの「初心者ミッション」をクリアするとコインがもらえる。最初の5コマ（ホーンライザー・オルカファング・ダンデヴェール・ドラグノヴァ・タスクフォートレス）のうち<b>3体</b>を手に入れると、ショップのほかの商品（単品・パーツ・ブースター・セット）が買えるようになる。</p>
+    <h3>高さと傾きのかけひき</h3>
+    <ul>
+      <li><b>高い位置から当てる</b> → 相手の体勢が崩れやすい</li>
+      <li><b>低い位置から当てる</b> → 相手のサブブレードを叩いて破壊しやすい</li>
+      <li><b>コマが傾く</b> → 刃の当たる高さが変わる</li>
+      <li><b>アッパー刃</b> → 相手を空中へ打ち上げる</li>
+    </ul>
+    <h3>フィニッシュ（2点先取）</h3>
+    <ul class="fins">
+      <li><b>持久勝ち</b> 相手の回転が止まる … 1点</li>
+      <li><b>場外</b> 赤く光るポケットか壁の外へ … 1点</li>
+      <li><b>コマ破壊</b> 破壊ゲージが尽きてバラバラに … 1点</li>
+    </ul>
+    <h3>ロマン技</h3>
+    <ul>
+      <li><b>鍔迫り合い</b> 正面衝突で火花を散らし押し合う。勝った方が相手を吹き飛ばす</li>
+      <li><b>限定ブレードの能力</b> 毒・トゲ発射・分身・スロー・刃が増える・クリティカルで回復 など</li>
+      <li><b>クリティカル</b> 刃の少ないブレードほど、まれに強烈な一撃が出る</li>
+    </ul>
+  </div>
+</section>
+
+<div id="toast" role="status"></div>
+
+<script>
+  // ライブラリの読み込みが遅いときの表示
+  window.addEventListener('error', e => { const m = document.getElementById('bootMsg'); if (m && !window.THREE) m.textContent = '3Dライブラリを読み込めませんでした。通信環境を確認して再読み込みしてください。'; }, true);
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- ゲーム本体（更新しやすいよう役割ごとにファイルを分けています） -->
+<script src="js/config.js"></script>
+<script src="js/data/blades.js"></script>
+<script src="js/data/subs.js"></script>
+<script src="js/data/pins.js"></script>
+<script src="js/data/shop.js"></script>
+<script src="js/core/parts.js"></script>
+<script src="js/core/sim.js"></script>
+<script src="js/core/audio.js"></script>
+<script src="js/render/models.js"></script>
+<script src="js/render/stadium.js"></script>
+<script src="js/render/fx.js"></script>
+<script src="js/render/arena.js"></script>
+<script src="js/game/ai.js"></script>
+<script src="js/game/net.js"></script>
+<script src="js/game/match.js"></script>
+<script src="js/game/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
